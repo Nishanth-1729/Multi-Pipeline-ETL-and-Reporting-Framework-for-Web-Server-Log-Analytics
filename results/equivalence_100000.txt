@@ -1,0 +1,9 @@
+                              Equivalence check against hive (hive_20261128_230351)                              
+┏━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━┓
+┃ pipeline  ┃ run_id                    ┃ batches        ┃ q1              ┃ q2              ┃ q3               ┃
+┡━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━┩
+│ mapreduce │ mapreduce_20261128_225758 │ identical (35) │ identical (731) │ identical (720) │ identical (2772) │
+│ mongodb   │ mongodb_20261128_231335   │ identical (35) │ identical (731) │ identical (720) │ identical (2772) │
+│ pig       │ pig_20261128_225942       │ identical (35) │ identical (731) │ identical (720) │ identical (2772) │
+└───────────┴───────────────────────────┴────────────────┴─────────────────┴─────────────────┴──────────────────┘
+All pipelines produced identical results.

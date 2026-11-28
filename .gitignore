@@ -1,0 +1,27 @@
+# credentials
+config/config.ini
+
+# raw dataset (download from the official archive, see README)
+*.gz
+*.crdownload
+*:Zone.Identifier
+
+# runtime artefacts
+work/
+logs/
+logs_*.txt
+pipelines/mapreduce/build/
+__pycache__/
+*.pyc
+pig_*.log
+derby.log
+metastore_db/
+
+# LaTeX build files
+report/*.aux
+report/*.log
+report/*.out
+report/*.toc
+report/*.fls
+report/*.fdb_latexmk
+report/*.synctex.gz

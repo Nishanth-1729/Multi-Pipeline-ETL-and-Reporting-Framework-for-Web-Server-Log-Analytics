@@ -1,0 +1,5 @@
+pymongo>=4.6
+PyMySQL>=1.1
+rich>=13.0
+streamlit>=1.30
+pandas>=2.0

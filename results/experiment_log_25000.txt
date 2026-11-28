@@ -1,0 +1,120 @@
+================ mapreduce (batch size 25000) ================
+╭──────────────────────────────────────────────╮
+│ NASA HTTP Log Analytics - Multi-Pipeline ETL │
+│ Pig | MapReduce | MongoDB | Hive  ->  MySQL  │
+╰──────────────────────────────────────────────╯
+Run mapreduce_20261128_233535: pipeline = Hadoop MapReduce, batch size = 25,000
+$ hdfs dfs -mkdir -p /nasa_etl/runs
+Streaming raw input into batches of 25,000 records ...
+  139 batches, 3,461,613 records -> HDFS /nasa_etl/runs/mapreduce_20261128_233535/input
+$ hdfs dfs -mkdir -p /nasa_etl/runs/mapreduce_20261128_233535
+$ hdfs dfs -put -f /home/nish/BT2024094/NOSQL/Project/work/mapreduce_20261128_233535/batches /nasa_etl/runs/mapreduce_20261128_233535/input
+Running the mapreduce pipeline on HDFS/YARN ...
+$ hadoop jar /home/nish/BT2024094/NOSQL/Project/pipelines/mapreduce/build/nasa-etl-mr.jar etl.mr.NasaEtlDriver 
+/nasa_etl/runs/mapreduce_20261128_233535/input /nasa_etl/runs/mapreduce_20261128_233535/output 4
+$ hdfs dfs -get /nasa_etl/runs/mapreduce_20261128_233535/output /home/nish/BT2024094/NOSQL/Project/work/mapreduce_20261128_233535/output
+Loading results into MySQL database 'nasa_etl' ...
+$ hdfs dfs -rm -r -f -skipTrash /nasa_etl/runs/mapreduce_20261128_233535/input
+╭─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Run mapreduce_20261128_233535 completed                                                                                         │
+│ pipeline        : Hadoop MapReduce                                                                                              │
+│ runtime         : 254.00 s (input read -> MySQL commit)                                                                         │
+│ batches         : 139 (IDs 1..139), batch size 25,000                                                                           │
+│ avg batch size  : 24,903.69                                                                                                     │
+│ records         : 3,461,613 total, 3,461,612 valid, 1 malformed                                                                 │
+│ step timings (s): {'stage_local_s': 2.499, 'stage_hdfs_s': 31.433, 'engine_s': 217.44, 'fetch_s': 2.235, 'mysql_load_s': 0.323} │
+╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+View the report with:  python3 report.py --run-id mapreduce_20261128_233535
+================ pig (batch size 25000) ================
+╭──────────────────────────────────────────────╮
+│ NASA HTTP Log Analytics - Multi-Pipeline ETL │
+│ Pig | MapReduce | MongoDB | Hive  ->  MySQL  │
+╰──────────────────────────────────────────────╯
+Run pig_20261128_233932: pipeline = Apache Pig, batch size = 25,000
+$ hdfs dfs -mkdir -p /nasa_etl/runs
+Streaming raw input into batches of 25,000 records ...
+  139 batches, 3,461,613 records -> HDFS /nasa_etl/runs/pig_20261128_233932/input
+$ hdfs dfs -mkdir -p /nasa_etl/runs/pig_20261128_233932
+$ hdfs dfs -put -f /home/nish/BT2024094/NOSQL/Project/work/pig_20261128_233932/batches /nasa_etl/runs/pig_20261128_233932/input
+Running the pig pipeline on HDFS/YARN ...
+$ pig -x mapreduce -l /home/nish/BT2024094/NOSQL/Project/work/pig_20261128_233932 -param INPUT=/nasa_etl/runs/pig_20261128_233932/input -param 
+OUTPUT=/nasa_etl/runs/pig_20261128_233932/output -param PARALLEL=4 -f /home/nish/BT2024094/NOSQL/Project/pipelines/pig/nasa_etl.pig
+$ hdfs dfs -get /nasa_etl/runs/pig_20261128_233932/output /home/nish/BT2024094/NOSQL/Project/work/pig_20261128_233932/output
+Loading results into MySQL database 'nasa_etl' ...
+$ hdfs dfs -rm -r -f -skipTrash /nasa_etl/runs/pig_20261128_233932/input
+╭──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Run pig_20261128_233932 completed                                                                                                │
+│ pipeline        : Apache Pig                                                                                                     │
+│ runtime         : 288.81 s (input read -> MySQL commit)                                                                          │
+│ batches         : 139 (IDs 1..139), batch size 25,000                                                                            │
+│ avg batch size  : 24,903.69                                                                                                      │
+│ records         : 3,461,613 total, 3,461,612 valid, 1 malformed                                                                  │
+│ step timings (s): {'stage_local_s': 3.016, 'stage_hdfs_s': 26.046, 'engine_s': 257.633, 'fetch_s': 1.856, 'mysql_load_s': 0.209} │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+View the report with:  python3 report.py --run-id pig_20261128_233932
+================ hive (batch size 25000) ================
+╭──────────────────────────────────────────────╮
+│ NASA HTTP Log Analytics - Multi-Pipeline ETL │
+│ Pig | MapReduce | MongoDB | Hive  ->  MySQL  │
+╰──────────────────────────────────────────────╯
+Run hive_20261128_234402: pipeline = Apache Hive, batch size = 25,000
+$ hdfs dfs -mkdir -p /nasa_etl/runs
+Streaming raw input into batches of 25,000 records ...
+  139 batches, 3,461,613 records -> HDFS /nasa_etl/runs/hive_20261128_234402/input
+$ hdfs dfs -mkdir -p /nasa_etl/runs/hive_20261128_234402
+$ hdfs dfs -put -f /home/nish/BT2024094/NOSQL/Project/work/hive_20261128_234402/batches /nasa_etl/runs/hive_20261128_234402/input
+Running the hive pipeline on HDFS/YARN ...
+$ hive --hiveconf hive.root.logger=WARN,console --hivevar db=nasa_etl --hivevar input=/nasa_etl/runs/hive_20261128_234402/input --hivevar 
+output=/nasa_etl/runs/hive_20261128_234402/output --hivevar reducers=4 -f /home/nish/BT2024094/NOSQL/Project/pipelines/hive/nasa_etl.hql
+$ hdfs dfs -get /nasa_etl/runs/hive_20261128_234402/output /home/nish/BT2024094/NOSQL/Project/work/hive_20261128_234402/output
+Loading results into MySQL database 'nasa_etl' ...
+$ hdfs dfs -rm -r -f -skipTrash /nasa_etl/runs/hive_20261128_234402/input
+╭──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Run hive_20261128_234402 completed                                                                                               │
+│ pipeline        : Apache Hive                                                                                                    │
+│ runtime         : 643.84 s (input read -> MySQL commit)                                                                          │
+│ batches         : 139 (IDs 1..139), batch size 25,000                                                                            │
+│ avg batch size  : 24,903.69                                                                                                      │
+│ records         : 3,461,613 total, 3,461,612 valid, 1 malformed                                                                  │
+│ step timings (s): {'stage_local_s': 2.415, 'stage_hdfs_s': 33.344, 'engine_s': 605.775, 'fetch_s': 1.991, 'mysql_load_s': 0.241} │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+View the report with:  python3 report.py --run-id hive_20261128_234402
+================ mongodb (batch size 25000) ================
+╭──────────────────────────────────────────────╮
+│ NASA HTTP Log Analytics - Multi-Pipeline ETL │
+│ Pig | MapReduce | MongoDB | Hive  ->  MySQL  │
+╰──────────────────────────────────────────────╯
+Run mongodb_20261128_235400: pipeline = MongoDB, batch size = 25,000
+Streaming raw input into MongoDB in batches of 25,000 records ...
+  139 batches, 3,461,613 raw records in MongoDB
+Running the aggregation pipelines inside MongoDB ...
+Loading results into MySQL database 'nasa_etl' ...
+╭─────────────────────────────────────────────────────────────────────────────────────────╮
+│ Run mongodb_20261128_235400 completed                                                   │
+│ pipeline        : MongoDB                                                               │
+│ runtime         : 202.90 s (input read -> MySQL commit)                                 │
+│ batches         : 139 (IDs 1..139), batch size 25,000                                   │
+│ avg batch size  : 24,903.69                                                             │
+│ records         : 3,461,613 total, 3,461,612 valid, 1 malformed                         │
+│ step timings (s): {'stage_mongo_s': 20.997, 'engine_s': 181.506, 'mysql_load_s': 0.392} │
+╰─────────────────────────────────────────────────────────────────────────────────────────╯
+View the report with:  python3 report.py --run-id mongodb_20261128_235400
+                               Equivalence check against hive (hive_20261128_234402)                                
+┏━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━┓
+┃ pipeline  ┃ run_id                    ┃ batches         ┃ q1               ┃ q2               ┃ q3               ┃
+┡━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━┩
+│ mapreduce │ mapreduce_20261128_233535 │ identical (139) │ identical (1161) │ identical (2800) │ identical (2876) │
+│ mongodb   │ mongodb_20261128_235400   │ identical (139) │ identical (1161) │ identical (2800) │ identical (2876) │
+│ pig       │ pig_20261128_233932       │ identical (139) │ identical (1161) │ identical (2800) │ identical (2876) │
+└───────────┴───────────────────────────┴─────────────────┴──────────────────┴──────────────────┴──────────────────┘
+All pipelines produced identical results.
+                                       Latest successful run per pipeline                                       
+┏━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━━┓
+┃ pipeline  ┃ run_id                    ┃ batch_size ┃ batches ┃ avg_batch ┃   records ┃ malformed ┃ runtime_s ┃
+┡━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━┩
+│ mongodb   │ mongodb_20261128_235400   │     25,000 │     139 │  24,903.7 │ 3,461,613 │         1 │    202.90 │
+│ mapreduce │ mapreduce_20261128_233535 │     25,000 │     139 │  24,903.7 │ 3,461,613 │         1 │    254.00 │
+│ pig       │ pig_20261128_233932       │     25,000 │     139 │  24,903.7 │ 3,461,613 │         1 │    288.81 │
+│ hive      │ hive_20261128_234402      │     25,000 │     139 │  24,903.7 │ 3,461,613 │         1 │    643.84 │
+└───────────┴───────────────────────────┴────────────┴─────────┴───────────┴───────────┴───────────┴───────────┘
+Check result equivalence with:  python3 tools/compare_runs.py

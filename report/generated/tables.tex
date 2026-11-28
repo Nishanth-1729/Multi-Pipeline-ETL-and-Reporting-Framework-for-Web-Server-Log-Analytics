@@ -1,0 +1,74 @@
+\newcommand{\EquivalenceRows}{%
+25{,}000 & Hadoop MapReduce vs Apache Pig & \textcolor{ok}{identical} (139) & \textcolor{ok}{identical} (1{,}161) & \textcolor{ok}{identical} (2{,}800) & \textcolor{ok}{identical} (2{,}876) \\
+25{,}000 & Hadoop MapReduce vs Apache Hive & \textcolor{ok}{identical} (139) & \textcolor{ok}{identical} (1{,}161) & \textcolor{ok}{identical} (2{,}800) & \textcolor{ok}{identical} (2{,}876) \\
+25{,}000 & Hadoop MapReduce vs MongoDB & \textcolor{ok}{identical} (139) & \textcolor{ok}{identical} (1{,}161) & \textcolor{ok}{identical} (2{,}800) & \textcolor{ok}{identical} (2{,}876) \\
+100{,}000 & Hadoop MapReduce vs Apache Pig & \textcolor{ok}{identical} (35) & \textcolor{ok}{identical} (731) & \textcolor{ok}{identical} (720) & \textcolor{ok}{identical} (2{,}772) \\
+100{,}000 & Hadoop MapReduce vs Apache Hive & \textcolor{ok}{identical} (35) & \textcolor{ok}{identical} (731) & \textcolor{ok}{identical} (720) & \textcolor{ok}{identical} (2{,}772) \\
+100{,}000 & Hadoop MapReduce vs MongoDB & \textcolor{ok}{identical} (35) & \textcolor{ok}{identical} (731) & \textcolor{ok}{identical} (720) & \textcolor{ok}{identical} (2{,}772) \\
+500{,}000 & Hadoop MapReduce vs Apache Pig & \textcolor{ok}{identical} (7) & \textcolor{ok}{identical} (614) & \textcolor{ok}{identical} (160) & \textcolor{ok}{identical} (2{,}744) \\
+500{,}000 & Hadoop MapReduce vs Apache Hive & \textcolor{ok}{identical} (7) & \textcolor{ok}{identical} (614) & \textcolor{ok}{identical} (160) & \textcolor{ok}{identical} (2{,}744) \\
+500{,}000 & Hadoop MapReduce vs MongoDB & \textcolor{ok}{identical} (7) & \textcolor{ok}{identical} (614) & \textcolor{ok}{identical} (160) & \textcolor{ok}{identical} (2{,}744) \\
+}
+\newcommand{\RuntimeRows}{%
+25{{,}}000 & Hadoop MapReduce & 139 & 24{,}903.69 & 33.9 & 217.4 & 2.2 & 0.3 & \textbf{254.0} \\
+25{{,}}000 & Apache Pig & 139 & 24{,}903.69 & 29.1 & 257.6 & 1.9 & 0.2 & \textbf{288.8} \\
+25{{,}}000 & Apache Hive & 139 & 24{,}903.69 & 35.8 & 605.8 & 2.0 & 0.2 & \textbf{643.8} \\
+25{{,}}000 & MongoDB & 139 & 24{,}903.69 & 21.0 & 181.5 & 0.0 & 0.4 & \textbf{202.9} \\
+\midrule
+100{{,}}000 & Hadoop MapReduce & 35 & 98{,}903.23 & 13.5 & 91.6 & 1.6 & 0.2 & \textbf{107.0} \\
+100{{,}}000 & Apache Pig & 35 & 98{,}903.23 & 10.5 & 253.0 & 1.8 & 0.3 & \textbf{265.6} \\
+100{{,}}000 & Apache Hive & 35 & 98{,}903.23 & 9.6 & 617.4 & 1.9 & 0.2 & \textbf{629.1} \\
+100{{,}}000 & MongoDB & 35 & 98{,}903.23 & 28.5 & 200.0 & 0.0 & 0.2 & \textbf{228.8} \\
+\midrule
+500{{,}}000 & Hadoop MapReduce & 7 & 494{,}516.14 & 9.5 & 68.6 & 2.2 & 0.3 & \textbf{80.7} \\
+500{{,}}000 & Apache Pig & 7 & 494{,}516.14 & 9.0 & 275.5 & 1.7 & 0.2 & \textbf{286.5} \\
+500{{,}}000 & Apache Hive & 7 & 494{,}516.14 & 8.6 & 609.6 & 2.0 & 0.2 & \textbf{620.4} \\
+500{{,}}000 & MongoDB & 7 & 494{,}516.14 & 24.9 & 159.8 & 0.0 & 0.1 & \textbf{184.8} \\
+}
+\newcommand{\QTwoRows}{%
+1 & \texttt{/images/NASA-logosmall.gif} & 208{,}798 & 131{,}778{,}402 & 81{,}518 \\
+2 & \texttt{/images/KSC-logosmall.gif} & 164{,}976 & 169{,}364{,}272 & 85{,}161 \\
+3 & \texttt{/images/MOSAIC-logosmall.gif} & 127{,}916 & 40{,}594{,}653 & 54{,}904 \\
+4 & \texttt{/images/USA-logosmall.gif} & 127{,}082 & 25{,}993{,}422 & 54{,}498 \\
+5 & \texttt{/images/WORLD-logosmall.gif} & 125{,}933 & 73{,}796{,}052 & 54{,}054 \\
+6 & \texttt{/images/ksclogo-medium.gif} & 121{,}580 & 629{,}750{,}296 & 49{,}491 \\
+7 & \texttt{/ksc.html} & 83{,}918 & 563{,}742{,}661 & 29{,}191 \\
+8 & \texttt{/images/launch-logo.gif} & 76{,}009 & 114{,}690{,}489 & 42{,}558 \\
+9 & \texttt{/history/apollo/images/apollo-logo1.gif} & 68{,}898 & 71{,}784{,}081 & 38{,}406 \\
+10 & \texttt{/shuttle/countdown/} & 64{,}740 & 255{,}164{,}345 & 36{,}898 \\
+11 & \texttt{/} & 63{,}257 & 400{,}138{,}583 & 31{,}817 \\
+12 & \texttt{/images/ksclogosmall.gif} & 61{,}395 & 202{,}018{,}760 & 38{,}842 \\
+13 & \texttt{/shuttle/missions/missions.html} & 47{,}318 & 379{,}528{,}351 & 27{,}564 \\
+14 & \texttt{/images/launchmedium.gif} & 40{,}689 & 445{,}755{,}771 & 24{,}844 \\
+15 & \texttt{/htbin/cdt\_main.pl} & 39{,}873 & 143{,}972{,}596 & 12{,}661 \\
+16 & \texttt{/shuttle/missions/sts-69/mission-sts-69.html} & 31{,}574 & 317{,}318{,}518 & 18{,}175 \\
+17 & \texttt{/shuttle/countdown/liftoff.html} & 29{,}865 & 112{,}077{,}906 & 14{,}564 \\
+18 & \texttt{/icons/menu.xbm} & 29{,}190 & 13{,}909{,}111 & 17{,}819 \\
+19 & \texttt{/shuttle/missions/sts-69/sts-69-patch-small.gif} & 29{,}119 & 212{,}174{,}151 & 18{,}070 \\
+20 & \texttt{/icons/blank.xbm} & 28{,}852 & 13{,}214{,}149 & 17{,}846 \\
+}
+\newcommand{\QOneExRows}{%
+1995-07-13 & 200 & 114{,}430 & 2{,}634{,}408{,}366 \\
+1995-07-13 & 302 & 4{,}436 & 366{,}995 \\
+1995-07-13 & 304 & 14{,}803 & 0 \\
+1995-07-13 & 404 & 532 & 0 \\
+1995-07-13 & 501 & 2 & 0 \\
+1995-08-01 & 200 & 30{,}745 & 529{,}291{,}863 \\
+1995-08-01 & 302 & 399 & 29{,}856 \\
+1995-08-01 & 304 & 2{,}608 & 0 \\
+1995-08-01 & 403 & 1 & 0 \\
+1995-08-01 & 404 & 243 & 0 \\
+}
+\newcommand{\QThreeExRows}{%
+1995-08-07 & 2 & 158 & 1{,}374 & 0.1150 & 23 \\
+1995-07-18 & 15 & 107 & 5{,}431 & 0.0197 & 21 \\
+1995-08-06 & 2 & 100 & 1{,}066 & 0.0938 & 11 \\
+1995-08-01 & 3 & 85 & 1{,}219 & 0.0697 & 16 \\
+1995-07-12 & 10 & 82 & 5{,}244 & 0.0156 & 13 \\
+1995-08-30 & 2 & 78 & 1{,}366 & 0.0571 & 7 \\
+1995-07-19 & 12 & 77 & 5{,}163 & 0.0149 & 11 \\
+1995-07-13 & 11 & 76 & 9{,}748 & 0.0078 & 19 \\
+1995-07-25 & 15 & 75 & 4{,}503 & 0.0167 & 15 \\
+1995-07-03 & 10 & 72 & 4{,}529 & 0.0159 & 16 \\
+}
+\newcommand{\RuntimePlot}{\addplot[fill=acc!70,draw=acc] coordinates {(MapReduce,107.0) (Pig,265.6) (Hive,629.1) (MongoDB,228.8)};}

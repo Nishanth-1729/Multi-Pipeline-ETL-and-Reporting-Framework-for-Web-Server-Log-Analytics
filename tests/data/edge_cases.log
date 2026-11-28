@@ -1,0 +1,24 @@
+in24.inetnebr.com - - [01/Aug/1995:00:00:01 -0400] "GET /shuttle/missions/sts-68/news/sts-68-mcc-05.txt HTTP/1.0" 200 1839
+uplherc.upl.com - - [01/Aug/1995:00:00:07 -0400] "GET / HTTP/1.0" 304 -
+pipe1.nyc.pipeline.com - - [01/Aug/1995:00:12:37 -0400] "GET /history/apollo/apollo-13/apollo-13-patch-small.gif" 200 12859
+host4 - - [01/Aug/1995:01:00:00 -0400] "/index.html" 200 100
+host5 - - [01/Aug/1995:01:00:01 -0400] "" 400 0
+host6 - - [01/Aug/1995:01:59:59 -0400] "GET /missing.html HTTP/1.0" 404 -
+host6 - - [01/Aug/1995:01:30:00 -0400] "POST /cgi-bin/x HTTP/1.0" 500 12
+alyssa.p
+host9 - - [01/Aug/1995:02:00:00 -0400] "GET / HTTP/1.0" 200
+host10 - - [01/Foo/1995:02:00:00 -0400] "GET / HTTP/1.0" 200 5
+
+host12 - - [01/Aug/1995:02:00:00 -0400] "GET /a b HTTP/1.0" 200 5
+host13 - - [01/Aug/1995:02:00:00 -0400] "GET /x"y HTTP/1.0" 200 5
+hσst14 - - [01/Aug/1995:02:00:00 -0400] "GET /cafι HTTP/1.0" 200 5
+host15 - - [01/Aug/1995:02:00:00 -0400] "  GET /lead HTTP/1.0" 200 5
+host16 - - [01/Aug/1995:02:00:00 -0400] "GET / HTTP/1.0" 200 5   
+host17 - - [01/Aug/1995:02:00:00 -0400] "GET	/tab HTTP/1.0" 200 5
+host18 - - [31/Jul/1995:23:59:59 -0400] "GET /boundary HTTP/1.0" 399 1
+host19 - - [31/Jul/1995:23:59:59 -0400] "GET /boundary HTTP/1.0" 599 1
+host20 - - [31/Jul/1995:23:00:00 -0400] "GET /boundary HTTP/1.0" 600 1
+host21 - - [31/Jul/1995:23:00:00 -0400] "GET" 400 7
+klothos.crl.research.digital.com - - [10/Jul/1995:16:45:50 -0400] "" 400 -
+128.159.144.83 - - [14/Aug/1995:15:51:37 -0400] "±‰6ÿT7‰FΓΗF" 400 -
+128.159.117.22 - - [31/Aug/1995:14:49:09 -0400] "ύΡν.2ν.‹>ξ .2δΡειβύ½ÿÿΓ.Ηβ " 400 -
