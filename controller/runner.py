@@ -13,7 +13,7 @@ from datetime import datetime
 
 from .config import PIPELINE_LABELS, Config
 from .engines import ENGINES, EngineError
-from .mysql_store import MySQLStore
+from .stores import open_store, targets_for
 
 
 def rank_q2(rows: list[list]) -> list[list]:
@@ -47,7 +47,8 @@ def validate(infos, results) -> list[str]:
 
 
 def run_pipeline(cfg: Config, pipeline: str, batch_size: int, *, limit: int | None = None,
-                 verbose: bool = False, keep_work: bool = False, log=print) -> dict:
+                 verbose: bool = False, keep_work: bool = False, log=print,
+                 db: str | None = None) -> dict:
     if pipeline not in ENGINES:
         raise SystemExit(f"unknown pipeline {pipeline!r}; choose one of {', '.join(ENGINES)}")
     if batch_size < 1000:
@@ -65,8 +66,12 @@ def run_pipeline(cfg: Config, pipeline: str, batch_size: int, *, limit: int | No
         + (f", LIMIT = {limit:,} records (development run)" if limit else ""))
 
     # --- setup that is not part of the measured runtime -----------------------------------
-    store = MySQLStore(cfg.mysql).connect()
-    store.ensure_schema()
+    stores = []
+    for target in targets_for(cfg, db):
+        s = open_store(cfg, target)
+        s.ensure_schema()
+        stores.append(s)
+    log("Result database(s): " + " + ".join(f"{s.label} '{s.db}'" for s in stores))
     engine = ENGINES[pipeline](cfg, run_id, work, log, verbose)
     engine.prepare()
 
@@ -91,25 +96,31 @@ def run_pipeline(cfg: Config, pipeline: str, batch_size: int, *, limit: int | No
                     avg_batch_size=total / num_batches if num_batches else 0.0,
                     total_records=total, valid_records=total - malformed,
                     malformed_records=malformed)
-        log(f"Loading results into MySQL database '{cfg.mysql['database']}' ...")
-        t_load = time.perf_counter()
-        meta["engine_details"] = dict(engine.timings, limit=limit)
-        store.save_run(meta, batches, results)     # commits
-        runtime = time.perf_counter() - t0          # <-- runtime ends: results committed
-        engine.timings["mysql_load_s"] = round(time.perf_counter() - t_load, 3)
-        store.finish_run(run_id, round(runtime, 3), datetime.now(),
-                         details=dict(engine.timings, limit=limit))
+        meta["engine_details"] = dict(engine.timings, limit=limit, loaded_into=[s.name for s in stores])
+        for s in stores:                            # one transaction per database
+            log(f"Loading results into {s.label} database '{s.db}' ...")
+            t_load = time.perf_counter()
+            s.save_run(meta, batches, results)      # commits
+            engine.timings[f"{s.name}_load_s"] = round(time.perf_counter() - t_load, 3)
+        runtime = time.perf_counter() - t0          # <-- runtime ends: last database committed
+        details = dict(engine.timings, limit=limit, loaded_into=[s.name for s in stores])
+        finished = datetime.now()
+        for s in stores:
+            s.finish_run(run_id, round(runtime, 3), finished, details=details)
         meta["runtime_seconds"] = round(runtime, 3)
         meta["timings"] = engine.timings
+        meta["loaded_into"] = [s.label for s in stores]
         meta["counts"] = {k: len(results[k]) for k in ("q1", "q2", "q3")}
         return meta
     except BaseException as e:
         meta["runtime_seconds"] = round(time.perf_counter() - t0, 3)
         meta["error"] = f"{e}\n{traceback.format_exc()}"
-        store.save_failed_run(meta)
+        for s in stores:
+            s.save_failed_run(meta)
         raise
     finally:
         engine.cleanup()
-        store.close()
+        for s in stores:
+            s.close()
         if not keep_work:
             shutil.rmtree(work, ignore_errors=True)

@@ -1,0 +1,22 @@
+\newcommand{\DbCompareRows}{%
+25{,}000 & Hadoop MapReduce & 254.0 & 257.5 & 0.32 & 0.32 & \textcolor{ok}{identical} \\
+25{,}000 & Apache Pig & 288.8 & 296.8 & 0.21 & 0.30 & \textcolor{ok}{identical} \\
+25{,}000 & Apache Hive & 643.8 & 643.1 & 0.24 & 0.33 & \textcolor{ok}{identical} \\
+25{,}000 & MongoDB & 202.9 & 183.6 & 0.39 & 0.28 & \textcolor{ok}{identical} \\
+\midrule
+100{,}000 & Hadoop MapReduce & 107.0 & 112.1 & 0.21 & 0.21 & \textcolor{ok}{identical} \\
+100{,}000 & Apache Pig & 265.6 & 280.7 & 0.34 & 0.22 & \textcolor{ok}{identical} \\
+100{,}000 & Apache Hive & 629.1 & 615.1 & 0.19 & 0.19 & \textcolor{ok}{identical} \\
+100{,}000 & MongoDB & 228.8 & 185.7 & 0.21 & 0.27 & \textcolor{ok}{identical} \\
+\midrule
+500{,}000 & Hadoop MapReduce & 80.7 & 69.6 & 0.31 & 0.19 & \textcolor{ok}{identical} \\
+500{,}000 & Apache Pig & 286.5 & 261.6 & 0.16 & 0.19 & \textcolor{ok}{identical} \\
+500{,}000 & Apache Hive & 620.4 & 618.0 & 0.16 & 0.19 & \textcolor{ok}{identical} \\
+500{,}000 & MongoDB & 184.8 & 183.0 & 0.15 & 0.17 & \textcolor{ok}{identical} \\
+}
+\newcommand{\DbComparePlot}{%
+\addplot[fill=acc!70,draw=acc] coordinates {(MapReduce,107.0) (Pig,265.6) (Hive,629.1) (MongoDB,228.8)};\addplot[fill=orange!60,draw=orange!80!black] coordinates {(MapReduce,112.1) (Pig,280.7) (Hive,615.1) (MongoDB,185.7)};\legend{MySQL,PostgreSQL}
+}
+\newcommand{\DbLoadPlot}{%
+\addplot[fill=acc!70,draw=acc] coordinates {(MapReduce,213) (Pig,335) (Hive,193) (MongoDB,215)};\addplot[fill=orange!60,draw=orange!80!black] coordinates {(MapReduce,214) (Pig,222) (Hive,193) (MongoDB,266)};\legend{MySQL,PostgreSQL}
+}

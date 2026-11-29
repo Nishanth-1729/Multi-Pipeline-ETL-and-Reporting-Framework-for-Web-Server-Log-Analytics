@@ -30,6 +30,8 @@ STACK_ENV = {
 @dataclass
 class Config:
     mysql: dict
+    postgresql: dict
+    db_target: str            # mysql | postgresql | both
     input_files: list[Path]
     default_batch_size: int
     work_dir: Path
@@ -64,6 +66,14 @@ def load_config(path: Path | None = None) -> Config:
             "password": cp.get("mysql", "password", fallback=""),
             "database": cp.get("mysql", "database", fallback="nasa_etl"),
         },
+        postgresql={
+            "host": cp.get("postgresql", "host", fallback="localhost"),
+            "port": cp.getint("postgresql", "port", fallback=5432),
+            "user": cp.get("postgresql", "user", fallback="etl"),
+            "password": cp.get("postgresql", "password", fallback=""),
+            "database": cp.get("postgresql", "database", fallback="nasa_etl"),
+        },
+        db_target=cp.get("database", "target", fallback="mysql").strip().lower(),
         input_files=[resolve(f) for f in cp.get("input", "files").split(",") if f.strip()],
         default_batch_size=cp.getint("run", "default_batch_size", fallback=100000),
         work_dir=resolve(cp.get("run", "work_dir", fallback="work")),

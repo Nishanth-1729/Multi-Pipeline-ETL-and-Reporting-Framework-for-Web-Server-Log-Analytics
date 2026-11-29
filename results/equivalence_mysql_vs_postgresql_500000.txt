@@ -1,0 +1,10 @@
+                                           MySQL vs PostgreSQL: same pipeline, batch size 500,000                                           
+┏━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━┓
+┃ pipeline  ┃ MySQL run                 ┃ PostgreSQL run            ┃ batches       ┃ q1              ┃ q2              ┃ q3               ┃
+┡━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━┩
+│ hive      │ hive_20261128_232306      │ hive_20261129_010830      │ identical (7) │ identical (614) │ identical (160) │ identical (2744) │
+│ mapreduce │ mapreduce_20261128_231721 │ mapreduce_20261129_010317 │ identical (7) │ identical (614) │ identical (160) │ identical (2744) │
+│ mongodb   │ mongodb_20261128_233243   │ mongodb_20261129_011804   │ identical (7) │ identical (614) │ identical (160) │ identical (2744) │
+│ pig       │ pig_20261128_231839       │ pig_20261129_010425       │ identical (7) │ identical (614) │ identical (160) │ identical (2744) │
+└───────────┴───────────────────────────┴───────────────────────────┴───────────────┴─────────────────┴─────────────────┴──────────────────┘
+MySQL and PostgreSQL hold identical results.

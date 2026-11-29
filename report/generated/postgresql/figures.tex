@@ -1,0 +1,27 @@
+\newcommand{\PgFigDailyRequests}{%
+(1,64.71) (2,60.27) (3,89.58) (4,70.45) (5,94.58) (6,100.96) (7,87.23) (8,38.87) (9,35.27) (10,72.86) (11,80.41) (12,92.54) (13,134.20) (14,84.10) (15,45.53) (16,47.85) (17,74.98) (18,64.28) (19,72.74) (20,66.59) (21,64.63) (22,35.27) (23,39.20) (24,64.26) (25,62.70) (26,58.85) (27,61.68) (28,27.12) (29,nan) (30,nan) (31,nan) (32,34.00) (33,nan) (34,41.39) (35,59.56) (36,31.89) (37,32.42) (38,57.36) (39,60.16) (40,60.46) (41,61.25) (42,61.25) (43,38.07) (44,36.48) (45,59.88) (46,58.85) (47,56.65) (48,58.99) (49,56.25) (50,32.09) (51,32.96) (52,55.54) (53,57.76) (54,58.10) (55,52.55) (56,57.32) (57,31.61) (58,32.82) (59,55.50) (60,67.99) (61,80.64) (62,90.12)
+}
+\newcommand{\PgFigDailyErrors}{%
+(1,316) (2,296) (3,529) (4,363) (5,500) (6,645) (7,572) (8,302) (9,348) (10,400) (11,471) (12,474) (13,534) (14,416) (15,254) (16,257) (17,408) (18,484) (19,641) (20,431) (21,334) (22,194) (23,233) (24,335) (25,468) (26,340) (27,341) (28,94) (29,nan) (30,nan) (31,nan) (32,244) (33,nan) (34,304) (35,347) (36,238) (37,374) (38,539) (39,405) (40,281) (41,318) (42,274) (43,198) (44,216) (45,303) (46,327) (47,261) (48,271) (49,258) (50,210) (51,320) (52,305) (53,302) (54,345) (55,422) (56,444) (57,374) (58,417) (59,411) (60,434) (61,595) (62,530)
+}
+\newcommand{\PgMissingDays}{%
+29 Jul, 30 Jul, 31 Jul, 2 Aug
+}
+\newcommand{\PgFigHourErrors}{%
+(0,800) (1,653) (2,887) (3,604) (4,353) (5,316) (6,269) (7,466) (8,707) (9,846) (10,1143) (11,1180) (12,1311) (13,1161) (14,1284) (15,1404) (16,1233) (17,1206) (18,938) (19,860) (20,831) (21,885) (22,953) (23,957)
+}
+\newcommand{\PgFigHourRate}{%
+(0,0.725) (1,0.713) (2,1.140) (3,0.896) (4,0.598) (5,0.531) (6,0.404) (7,0.460) (8,0.474) (9,0.474) (10,0.590) (11,0.559) (12,0.577) (13,0.515) (14,0.574) (15,0.609) (16,0.567) (17,0.676) (18,0.642) (19,0.656) (20,0.640) (21,0.681) (22,0.725) (23,0.772)
+}
+\newcommand{\PgFigTopTenAxis}{%
+\begin{axis}[xbar, width=0.55\linewidth, height=6.2cm, bar width=7pt, xmin=0, xlabel={requests (thousands)}, ytick={0,...,9}, yticklabels={{\texttt{/shuttle/countdown/}},{\texttt{/history/apollo/images/apollo-logo1.gif}},{\texttt{/images/launch-logo.gif}},{\texttt{/ksc.html}},{\texttt{/images/ksclogo-medium.gif}},{\texttt{/images/WORLD-logosmall.gif}},{\texttt{/images/USA-logosmall.gif}},{\texttt{/images/MOSAIC-logosmall.gif}},{\texttt{/images/KSC-logosmall.gif}},{\texttt{/images/NASA-logosmall.gif}}}, yticklabel style={font=\scriptsize}, nodes near coords, nodes near coords style={font=\scriptsize}, enlarge y limits=0.07, enlarge x limits={upper,value=0.15}, title={\small Q2: top 10 requested resources}]
+\addplot[fill=acc!70,draw=acc] coordinates {(64.7,0) (68.9,1) (76.0,2) (83.9,3) (121.6,4) (125.9,5) (127.1,6) (127.9,7) (165.0,8) (208.8,9)};
+\end{axis}
+}
+\newcommand{\PgFigStageBreakdown}{%
+\addplot coordinates {(MapReduce,12.93) (Pig,15.51) (Hive,14.30) (MongoDB,22.41)};
+\addplot coordinates {(MapReduce,97.18) (Pig,263.20) (Hive,598.90) (MongoDB,162.99)};
+\addplot coordinates {(MapReduce,1.71) (Pig,1.75) (Hive,1.69) (MongoDB,0.00)};
+\addplot coordinates {(MapReduce,0.21) (Pig,0.22) (Hive,0.19) (MongoDB,0.27)};
+\legend{Staging input,Engine,Fetch output,Load DB}
+}

@@ -23,7 +23,7 @@ from rich.panel import Panel
 from rich.table import Table
 
 from controller.config import PIPELINE_LABELS, PIPELINES, load_config
-from controller.mysql_store import MySQLStore
+from controller.stores import DB_LABELS, open_store, reader_db
 from controller.reporting import (QUERY_NAMES, get_batches, get_query, get_run, latest_per_pipeline,
                                   list_runs, resolve_run_id)
 
@@ -56,8 +56,8 @@ def _table(title: str, rows: list[dict], cols: list[str], limit: int, caption: s
 
 
 def render_run(cfg, run_id: str, rows: int = 25, scope: str = "FINAL", batch: int | None = None,
-               show_batches: bool = True) -> None:
-    store = MySQLStore(cfg.mysql).connect()
+               show_batches: bool = True, db: str = "mysql") -> None:
+    store = open_store(cfg, db)
     try:
         run = get_run(store, run_id)
         if not run:
@@ -71,10 +71,11 @@ def render_run(cfg, run_id: str, rows: int = 25, scope: str = "FINAL", batch: in
         meta.add_column()
         for k, v in [
             ("Run ID", run["run_id"]),
+            ("Result database", f"{store.label} '{store.db}'"),
             ("Pipeline", f"{run['pipeline']}  ({PIPELINE_LABELS.get(run['pipeline'], '')})"),
             ("Status", run["status"]),
             ("Executed at", f"{run['started_at']}  ->  {run['finished_at']}"),
-            ("Runtime", f"{run['runtime_seconds']:.3f} s  (input read -> MySQL commit)"
+            ("Runtime", f"{run['runtime_seconds']:.3f} s  (input read -> database commit)"
                         if run["runtime_seconds"] is not None else "-"),
             ("Batch size", f"{run['batch_size']:,} records"),
             ("Batches", f"{run['num_batches']}  (batch IDs {ids})"),
@@ -119,10 +120,10 @@ def render_run(cfg, run_id: str, rows: int = 25, scope: str = "FINAL", batch: in
         store.close()
 
 
-def render_list(cfg) -> None:
-    store = MySQLStore(cfg.mysql).connect()
+def render_list(cfg, db: str = "mysql") -> None:
+    store = open_store(cfg, db)
     try:
-        t = Table(title="ETL runs", header_style="bold cyan")
+        t = Table(title=f"ETL runs ({store.label})", header_style="bold cyan")
         for c in ("run_id", "pipeline", "status", "started_at", "runtime_s", "batch_size", "batches",
                   "avg_batch", "records", "malformed", "q1/q2/q3 rows"):
             t.add_column(c)
@@ -137,11 +138,11 @@ def render_list(cfg) -> None:
         store.close()
 
 
-def render_compare(cfg, batch_size: int | None) -> None:
-    store = MySQLStore(cfg.mysql).connect()
+def render_compare(cfg, batch_size: int | None, db: str = "mysql") -> None:
+    store = open_store(cfg, db)
     try:
         runs = latest_per_pipeline(store, batch_size)
-        t = Table(title="Latest successful run per pipeline", header_style="bold cyan")
+        t = Table(title=f"Latest successful run per pipeline ({store.label})", header_style="bold cyan")
         for c in ("pipeline", "run_id", "batch_size", "batches", "avg_batch", "records", "malformed",
                   "runtime_s"):
             t.add_column(c, justify="right" if c not in ("pipeline", "run_id") else "left")
@@ -150,13 +151,13 @@ def render_compare(cfg, batch_size: int | None) -> None:
                       f"{r['avg_batch_size']:,.1f}", f"{r['total_records']:,}",
                       str(r["malformed_records"]), f"{r['runtime_seconds']:.2f}")
         console.print(t)
-        console.print("Check result equivalence with:  python3 tools/compare_runs.py")
+        console.print("Check result equivalence with:  python3 tools/compare_runs.py --db " + db)
     finally:
         store.close()
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Report stored ETL results from MySQL")
+    ap = argparse.ArgumentParser(description="Report stored ETL results from MySQL or PostgreSQL")
     ap.add_argument("--run-id")
     ap.add_argument("--pipeline", choices=PIPELINES, help="latest run of this pipeline")
     ap.add_argument("--scope", choices=["FINAL", "BATCH"], default="FINAL")
@@ -166,24 +167,26 @@ def main() -> int:
     ap.add_argument("--list", action="store_true", help="list all runs")
     ap.add_argument("--compare", action="store_true", help="latest run of every pipeline")
     ap.add_argument("--batch-size", type=int, help="with --compare: only runs with this batch size")
+    ap.add_argument("--db", choices=["mysql", "postgresql"], help="database to read (default: config target)")
     ap.add_argument("--config")
     args = ap.parse_args()
     cfg = load_config(args.config)
+    db = reader_db(cfg, args.db)
 
     if args.list:
-        render_list(cfg)
+        render_list(cfg, db)
         return 0
     if args.compare:
-        render_compare(cfg, args.batch_size)
+        render_compare(cfg, args.batch_size, db)
         return 0
-    store = MySQLStore(cfg.mysql).connect()
+    store = open_store(cfg, db)
     run_id = resolve_run_id(store, args.run_id, args.pipeline)
     store.close()
     if not run_id:
         console.print("[yellow]No successful run found. Run  python3 etl.py  first.[/yellow]")
         return 1
     render_run(cfg, run_id, rows=args.rows, scope=args.scope, batch=args.batch,
-               show_batches=not args.no_batches)
+               show_batches=not args.no_batches, db=db)
     return 0
 
 

@@ -1,7 +1,7 @@
 """Read-side helpers shared by the CLI report (report.py) and the Streamlit UI (app.py)."""
 from __future__ import annotations
 
-from .mysql_store import MySQLStore
+from .stores import BaseStore
 
 QUERY_NAMES = {
     "q1": "Q1 Daily Traffic Summary",
@@ -23,11 +23,11 @@ Q_SQL = {
 }
 
 
-def list_runs(store: MySQLStore, limit: int = 50) -> list[dict]:
+def list_runs(store: BaseStore, limit: int = 50) -> list[dict]:
     return store.query("SELECT * FROM v_run_summary ORDER BY started_at DESC LIMIT %s", (limit,))
 
 
-def resolve_run_id(store: MySQLStore, run_id: str | None, pipeline: str | None) -> str | None:
+def resolve_run_id(store: BaseStore, run_id: str | None, pipeline: str | None) -> str | None:
     if run_id:
         return run_id
     sql = "SELECT run_id FROM etl_runs WHERE status='SUCCESS'"
@@ -39,24 +39,24 @@ def resolve_run_id(store: MySQLStore, run_id: str | None, pipeline: str | None) 
     return rows[0]["run_id"] if rows else None
 
 
-def get_run(store: MySQLStore, run_id: str) -> dict | None:
+def get_run(store: BaseStore, run_id: str) -> dict | None:
     rows = store.query("SELECT * FROM etl_runs WHERE run_id=%s", (run_id,))
     return rows[0] if rows else None
 
 
-def get_batches(store: MySQLStore, run_id: str) -> list[dict]:
+def get_batches(store: BaseStore, run_id: str) -> list[dict]:
     return store.query("SELECT batch_id, record_count, malformed_count FROM run_batches "
                        "WHERE run_id=%s ORDER BY batch_id", (run_id,))
 
 
-def get_query(store: MySQLStore, run_id: str, q: str, scope: str = "FINAL",
+def get_query(store: BaseStore, run_id: str, q: str, scope: str = "FINAL",
               batch_id: int | None = None) -> list[dict]:
     batch = "AND batch_id=%s" if batch_id is not None else ""
     args = (run_id, scope) + ((batch_id,) if batch_id is not None else ())
     return store.query(Q_SQL[q].format(batch=batch), args)
 
 
-def latest_per_pipeline(store: MySQLStore, batch_size: int | None = None) -> list[dict]:
+def latest_per_pipeline(store: BaseStore, batch_size: int | None = None) -> list[dict]:
     sql = ("SELECT r.* FROM etl_runs r JOIN (SELECT pipeline, MAX(started_at) m FROM etl_runs "
            "WHERE status='SUCCESS' {bs} GROUP BY pipeline) x "
            "ON r.pipeline=x.pipeline AND r.started_at=x.m WHERE r.status='SUCCESS' ORDER BY r.pipeline")

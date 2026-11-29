@@ -1,0 +1,128 @@
+================ mapreduce (batch size 100000, database postgresql) ================
+╭──────────────────────────────────────────────────────────╮
+│ NASA HTTP Log Analytics - Multi-Pipeline ETL             │
+│ Pig | MapReduce | MongoDB | Hive  ->  MySQL | PostgreSQL │
+╰──────────────────────────────────────────────────────────╯
+Run mapreduce_20261129_004445: pipeline = Hadoop MapReduce, batch size = 100,000
+Result database(s): PostgreSQL 'nasa_etl'
+$ hdfs dfs -mkdir -p /nasa_etl/runs
+Streaming raw input into batches of 100,000 records ...
+  35 batches, 3,461,613 records -> HDFS /nasa_etl/runs/mapreduce_20261129_004445/input
+$ hdfs dfs -mkdir -p /nasa_etl/runs/mapreduce_20261129_004445
+$ hdfs dfs -put -f /home/nish/BT2024094/NOSQL/Project/work/mapreduce_20261129_004445/batches /nasa_etl/runs/mapreduce_20261129_004445/input
+Running the mapreduce pipeline on HDFS/YARN ...
+$ hadoop jar /home/nish/BT2024094/NOSQL/Project/pipelines/mapreduce/build/nasa-etl-mr.jar etl.mr.NasaEtlDriver 
+/nasa_etl/runs/mapreduce_20261129_004445/input /nasa_etl/runs/mapreduce_20261129_004445/output 4
+$ hdfs dfs -get /nasa_etl/runs/mapreduce_20261129_004445/output /home/nish/BT2024094/NOSQL/Project/work/mapreduce_20261129_004445/output
+Loading results into PostgreSQL database 'nasa_etl' ...
+$ hdfs dfs -rm -r -f -skipTrash /nasa_etl/runs/mapreduce_20261129_004445/input
+╭──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Run mapreduce_20261129_004445 completed                                                                                              │
+│ pipeline        : Hadoop MapReduce                                                                                                   │
+│ result database : PostgreSQL                                                                                                         │
+│ runtime         : 112.05 s (input read -> database commit)                                                                           │
+│ batches         : 35 (IDs 1..35), batch size 100,000                                                                                 │
+│ avg batch size  : 98,903.23                                                                                                          │
+│ records         : 3,461,613 total, 3,461,612 valid, 1 malformed                                                                      │
+│ step timings (s): {'stage_local_s': 2.487, 'stage_hdfs_s': 10.447, 'engine_s': 97.183, 'fetch_s': 1.706, 'postgresql_load_s': 0.214} │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+View the report with:  python3 report.py --db postgresql --run-id mapreduce_20261129_004445
+================ pig (batch size 100000, database postgresql) ================
+╭──────────────────────────────────────────────────────────╮
+│ NASA HTTP Log Analytics - Multi-Pipeline ETL             │
+│ Pig | MapReduce | MongoDB | Hive  ->  MySQL | PostgreSQL │
+╰──────────────────────────────────────────────────────────╯
+Run pig_20261129_004633: pipeline = Apache Pig, batch size = 100,000
+Result database(s): PostgreSQL 'nasa_etl'
+$ hdfs dfs -mkdir -p /nasa_etl/runs
+Streaming raw input into batches of 100,000 records ...
+  35 batches, 3,461,613 records -> HDFS /nasa_etl/runs/pig_20261129_004633/input
+$ hdfs dfs -mkdir -p /nasa_etl/runs/pig_20261129_004633
+$ hdfs dfs -put -f /home/nish/BT2024094/NOSQL/Project/work/pig_20261129_004633/batches /nasa_etl/runs/pig_20261129_004633/input
+Running the pig pipeline on HDFS/YARN ...
+$ pig -x mapreduce -l /home/nish/BT2024094/NOSQL/Project/work/pig_20261129_004633 -param INPUT=/nasa_etl/runs/pig_20261129_004633/input -param 
+OUTPUT=/nasa_etl/runs/pig_20261129_004633/output -param PARALLEL=4 -f /home/nish/BT2024094/NOSQL/Project/pipelines/pig/nasa_etl.pig
+$ hdfs dfs -get /nasa_etl/runs/pig_20261129_004633/output /home/nish/BT2024094/NOSQL/Project/work/pig_20261129_004633/output
+Loading results into PostgreSQL database 'nasa_etl' ...
+$ hdfs dfs -rm -r -f -skipTrash /nasa_etl/runs/pig_20261129_004633/input
+╭───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Run pig_20261129_004633 completed                                                                                                     │
+│ pipeline        : Apache Pig                                                                                                          │
+│ result database : PostgreSQL                                                                                                          │
+│ runtime         : 280.73 s (input read -> database commit)                                                                            │
+│ batches         : 35 (IDs 1..35), batch size 100,000                                                                                  │
+│ avg batch size  : 98,903.23                                                                                                           │
+│ records         : 3,461,613 total, 3,461,612 valid, 1 malformed                                                                       │
+│ step timings (s): {'stage_local_s': 2.501, 'stage_hdfs_s': 13.006, 'engine_s': 263.203, 'fetch_s': 1.748, 'postgresql_load_s': 0.222} │
+╰───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+View the report with:  python3 report.py --db postgresql --run-id pig_20261129_004633
+================ hive (batch size 100000, database postgresql) ================
+╭──────────────────────────────────────────────────────────╮
+│ NASA HTTP Log Analytics - Multi-Pipeline ETL             │
+│ Pig | MapReduce | MongoDB | Hive  ->  MySQL | PostgreSQL │
+╰──────────────────────────────────────────────────────────╯
+Run hive_20261129_005054: pipeline = Apache Hive, batch size = 100,000
+Result database(s): PostgreSQL 'nasa_etl'
+$ hdfs dfs -mkdir -p /nasa_etl/runs
+Streaming raw input into batches of 100,000 records ...
+  35 batches, 3,461,613 records -> HDFS /nasa_etl/runs/hive_20261129_005054/input
+$ hdfs dfs -mkdir -p /nasa_etl/runs/hive_20261129_005054
+$ hdfs dfs -put -f /home/nish/BT2024094/NOSQL/Project/work/hive_20261129_005054/batches /nasa_etl/runs/hive_20261129_005054/input
+Running the hive pipeline on HDFS/YARN ...
+$ hive --hiveconf hive.root.logger=WARN,console --hivevar db=nasa_etl --hivevar input=/nasa_etl/runs/hive_20261129_005054/input --hivevar 
+output=/nasa_etl/runs/hive_20261129_005054/output --hivevar reducers=4 -f /home/nish/BT2024094/NOSQL/Project/pipelines/hive/nasa_etl.hql
+$ hdfs dfs -get /nasa_etl/runs/hive_20261129_005054/output /home/nish/BT2024094/NOSQL/Project/work/hive_20261129_005054/output
+Loading results into PostgreSQL database 'nasa_etl' ...
+$ hdfs dfs -rm -r -f -skipTrash /nasa_etl/runs/hive_20261129_005054/input
+╭───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Run hive_20261129_005054 completed                                                                                                    │
+│ pipeline        : Apache Hive                                                                                                         │
+│ result database : PostgreSQL                                                                                                          │
+│ runtime         : 615.10 s (input read -> database commit)                                                                            │
+│ batches         : 35 (IDs 1..35), batch size 100,000                                                                                  │
+│ avg batch size  : 98,903.23                                                                                                           │
+│ records         : 3,461,613 total, 3,461,612 valid, 1 malformed                                                                       │
+│ step timings (s): {'stage_local_s': 2.763, 'stage_hdfs_s': 11.542, 'engine_s': 598.904, 'fetch_s': 1.685, 'postgresql_load_s': 0.193} │
+╰───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+View the report with:  python3 report.py --db postgresql --run-id hive_20261129_005054
+================ mongodb (batch size 100000, database postgresql) ================
+╭──────────────────────────────────────────────────────────╮
+│ NASA HTTP Log Analytics - Multi-Pipeline ETL             │
+│ Pig | MapReduce | MongoDB | Hive  ->  MySQL | PostgreSQL │
+╰──────────────────────────────────────────────────────────╯
+Run mongodb_20261129_010025: pipeline = MongoDB, batch size = 100,000
+Result database(s): PostgreSQL 'nasa_etl'
+Streaming raw input into MongoDB in batches of 100,000 records ...
+  35 batches, 3,461,613 raw records in MongoDB
+Running the aggregation pipelines inside MongoDB ...
+Loading results into PostgreSQL database 'nasa_etl' ...
+╭─────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Run mongodb_20261129_010025 completed                                                       │
+│ pipeline        : MongoDB                                                                   │
+│ result database : PostgreSQL                                                                │
+│ runtime         : 185.67 s (input read -> database commit)                                  │
+│ batches         : 35 (IDs 1..35), batch size 100,000                                        │
+│ avg batch size  : 98,903.23                                                                 │
+│ records         : 3,461,613 total, 3,461,612 valid, 1 malformed                             │
+│ step timings (s): {'stage_mongo_s': 22.408, 'engine_s': 162.99, 'postgresql_load_s': 0.266} │
+╰─────────────────────────────────────────────────────────────────────────────────────────────╯
+View the report with:  python3 report.py --db postgresql --run-id mongodb_20261129_010025
+                        PostgreSQL: equivalence check against hive (hive_20261129_005054)                        
+┏━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━┓
+┃ pipeline  ┃ run_id                    ┃ batches        ┃ q1              ┃ q2              ┃ q3               ┃
+┡━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━┩
+│ mapreduce │ mapreduce_20261129_004445 │ identical (35) │ identical (731) │ identical (720) │ identical (2772) │
+│ mongodb   │ mongodb_20261129_010025   │ identical (35) │ identical (731) │ identical (720) │ identical (2772) │
+│ pig       │ pig_20261129_004633       │ identical (35) │ identical (731) │ identical (720) │ identical (2772) │
+└───────────┴───────────────────────────┴────────────────┴─────────────────┴─────────────────┴──────────────────┘
+All pipelines produced identical results (PostgreSQL).
+                                Latest successful run per pipeline (PostgreSQL)                                 
+┏━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━━┓
+┃ pipeline  ┃ run_id                    ┃ batch_size ┃ batches ┃ avg_batch ┃   records ┃ malformed ┃ runtime_s ┃
+┡━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━┩
+│ mapreduce │ mapreduce_20261129_004445 │    100,000 │      35 │  98,903.2 │ 3,461,613 │         1 │    112.05 │
+│ mongodb   │ mongodb_20261129_010025   │    100,000 │      35 │  98,903.2 │ 3,461,613 │         1 │    185.67 │
+│ pig       │ pig_20261129_004633       │    100,000 │      35 │  98,903.2 │ 3,461,613 │         1 │    280.73 │
+│ hive      │ hive_20261129_005054      │    100,000 │      35 │  98,903.2 │ 3,461,613 │         1 │    615.10 │
+└───────────┴───────────────────────────┴────────────┴─────────┴───────────┴───────────┴───────────┴───────────┘
+Check result equivalence with:  python3 tools/compare_runs.py --db postgresql

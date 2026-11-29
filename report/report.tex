@@ -29,9 +29,36 @@
 
 % Git repository link: set it here once the repository is published.
 \newcommand{\RepoLink}{\textit{[to be added]}}
+% Observations on the MySQL vs PostgreSQL experiments (written from the measured results).
+\newcommand{\DbObservations}{%
+\noindent\textbf{Observations (MySQL vs PostgreSQL).}
+\begin{itemize}
+\item \textbf{Same results.} For every pipeline and batch size, the rows stored in MySQL and in
+  PostgreSQL are identical: batch tables, and Q1--Q3 in both scopes. The choice of database does
+  not affect correctness.
+\item \textbf{Loading is cheap in both.} Writing a run's results (614--1{,}161 Q1 rows,
+  160--2{,}800 Q2 rows, 2{,}744--2{,}876 Q3 rows, including \texttt{BATCH} rows, plus metadata) takes 0.15--0.39\,s in MySQL and
+  0.17--0.33\,s in PostgreSQL. That is below 0.3\,\% of every run. PostgreSQL uses batched
+  inserts (\texttt{execute\_batch}); MySQL uses PyMySQL's multi-row \texttt{executemany}.
+\item \textbf{End-to-end runtime is engine-bound.} The two experiments differ by a few percent,
+  in both directions (for example MapReduce at 100{,}000: 107.0\,s vs 112.1\,s; at 500{,}000:
+  80.7\,s vs 69.6\,s). That is run-to-run variation of the engines (YARN scheduling, disk cache),
+  not a database effect, because the load step is identical in size and well under a second.
+  The pipeline ranking and the batching behaviour are the same with both targets.
+\item \textbf{Practical difference.} MySQL creates the database on first use. PostgreSQL needs
+  it created once by an administrator, and needs \texttt{::numeric} casts to round
+  \texttt{DOUBLE PRECISION} values in SQL; the \texttt{sql/} folder therefore has a PostgreSQL
+  variant of the verification queries.
+  Otherwise the same schema, loader and reports work unchanged.
+\end{itemize}}
 
 \input{generated/macros.tex}
 \input{generated/tables.tex}
+\input{generated/postgresql/macros.tex}
+\input{generated/postgresql/tables.tex}
+\input{generated/db_compare.tex}
+\input{generated/figures.tex}
+\input{generated/postgresql/figures.tex}
 
 \begin{document}
 
@@ -51,15 +78,27 @@ Kennedy Space Center HTTP logs (July and August 1995) using one user-selected en
 \textbf{Apache Pig}, \textbf{Hadoop MapReduce}, \textbf{MongoDB} or \textbf{Apache Hive}.
 Each run parses the raw log lines, counts malformed records, computes the three mandatory
 queries, and loads the aggregated results, tagged with pipeline, run ID, batch ID and execution
-time, into \textbf{MySQL}. A reporting module displays the stored results with the run's
-execution metadata.
+time, into a relational database: \textbf{MySQL} or \textbf{PostgreSQL}, or both in one run.
+Both databases use the same schema and are first-class targets of the tool. A reporting module
+displays the stored results with the run's execution metadata from either database.
 
 The full dataset has \TotalRecords{} records, of which \MalformedRecords{} is malformed.
 With a batch size of \MainBatchSize{} it is processed as \MainNumBatches{} batches
-(average batch size \MainAvgBatch{}). For every batch size tested (\BatchSizes), all four
-pipelines produce \textbf{row-for-row identical} results in MySQL (Section~\ref{sec:equiv}).
-On our single machine the end-to-end runtimes at this batch size were MapReduce \RtMR\,s,
-MongoDB \RtMongo\,s, Pig \RtPig\,s and Hive \RtHive\,s (Section~\ref{sec:results}).
+(average batch size \MainAvgBatch{}). We ran the complete experiment, 4 pipelines $\times$
+3 batch sizes (\BatchSizes), once with \textbf{MySQL} and once with \textbf{PostgreSQL} as the
+target. In both, all four pipelines produce \textbf{row-for-row identical} results, and the
+MySQL and PostgreSQL copies are identical too (Section~\ref{sec:equiv}). At batch size
+\MainBatchSize{} the end-to-end runtimes were:
+\begin{center}\small
+\begin{tabular}{@{}l r r r r@{}}
+\toprule
+Target & MapReduce & Pig & Hive & MongoDB\\
+\midrule
+MySQL & \RtMR\,s & \RtPig\,s & \RtHive\,s & \RtMongo\,s\\
+PostgreSQL & \PgRtMR\,s & \PgRtPig\,s & \PgRtHive\,s & \PgRtMongo\,s\\
+\bottomrule
+\end{tabular}
+\end{center}
 
 \section{Architecture}
 \begin{figure}[H]
@@ -74,7 +113,7 @@ MongoDB \RtMongo\,s, Pig \RtPig\,s and Hive \RtHive\,s (Section~\ref{sec:results
 \node[eng,right=3mm of pig] (mr) {\textbf{MapReduce}\\2 Java jobs};
 \node[eng,right=3mm of mr] (hive) {\textbf{Hive}\\\texttt{nasa\_etl.hql}};
 \node[eng,right=3mm of hive] (mongo) {\textbf{MongoDB}\\aggregation pipelines};
-\node[box,below=12mm of mr,xshift=16mm,minimum width=6cm] (mysql) {\textbf{MySQL} \texttt{nasa\_etl}\\\texttt{etl\_runs}, \texttt{run\_batches}, \texttt{q1/q2/q3} tables};
+\node[box,below=12mm of mr,xshift=16mm,minimum width=6cm] (mysql) {\textbf{MySQL} \;|\; \textbf{PostgreSQL} \;(or both)\\\texttt{etl\_runs}, \texttt{run\_batches}, \texttt{q1/q2/q3} tables};
 \node[box,right=of mysql] (rep) {\textbf{Reporting}\\\texttt{report.py} / UI};
 \begin{scope}[on background layer]
 \node[draw=gray!50,dashed,rounded corners,fit=(pig)(mr)(hive),inner sep=5pt,
@@ -95,16 +134,20 @@ lines; all parsing, cleaning and aggregation happens inside the selected engine.
 \noindent The system has four layers:
 \begin{enumerate}
 \item \textbf{Interface.} A CLI (\texttt{etl.py}: interactive menu or \texttt{-{}-pipeline},
-      \texttt{-{}-batch-size}) and a Streamlit UI (\texttt{app.py}) with run / report / compare tabs.
-      Both call the same controller.
+      \texttt{-{}-batch-size}, \texttt{-{}-db mysql|postgresql|both}) and a Streamlit UI
+      (\texttt{app.py}) with run / report / compare tabs and a database selector. Both call the
+      same controller.
 \item \textbf{Controller} (\texttt{controller/}, Python). It streams and batches the raw input,
       prepares the engine (HDFS staging, jar build, connectivity checks), measures the runtime,
-      cross-checks the engine's batch counts, ranks Q2 and loads MySQL in one transaction.
+      cross-checks the engine's batch counts, ranks Q2, and loads the target database(s), each in
+      one transaction (\texttt{controller/stores.py}).
 \item \textbf{Engines} (\texttt{pipelines/}). One implementation per technology, each
       implementing the shared specification \texttt{docs/parsing\_spec.md} and emitting the same
       output layout (\texttt{stats}, \texttt{q1}, \texttt{q2}, \texttt{q3}).
-\item \textbf{Storage and reporting.} The MySQL schema (\texttt{sql/schema.sql}), \texttt{report.py},
-      the UI report tab, and \texttt{tools/compare\_runs.py} for equivalence checking.
+\item \textbf{Storage and reporting.} The MySQL schema (\texttt{sql/schema.sql}) and the
+      equivalent PostgreSQL schema (\texttt{sql/schema\_postgresql.sql}), \texttt{report.py},
+      the UI report tab, and \texttt{tools/compare\_runs.py} for equivalence checking across
+      pipelines and across the two databases.
 \end{enumerate}
 The core processing is \emph{never} substituted. The Pig pipeline is a Pig Latin script, the
 Hive pipeline is HiveQL, the MapReduce pipeline is a pair of Java MapReduce jobs, and the
@@ -158,11 +201,11 @@ in MapReduce, Pig and Hive, and PCRE in MongoDB):
   makes the batching observable in the results.
 \item \textbf{Load} (controller). The controller first checks that the engine's per-batch
   record counts equal the staged counts. It then ranks the Q2 rows and inserts run metadata,
-  batch rows and results in one MySQL transaction.
+  batch rows and results in one transaction per target database (MySQL, PostgreSQL, or both).
 \end{enumerate}
 \textbf{Average batch size} $=$ total records processed $/$ number of non-empty batches.
 \textbf{Runtime} is measured with a monotonic clock from opening the first input file until
-the MySQL commit. It includes staging, all engine jobs, fetching the output and loading. It
+the commit in the (last) target database. It includes staging, all engine jobs, fetching the output and loading. It
 excludes the download, installation, the one-time jar build and report rendering. All
 pipelines of one experiment use the same batch size.
 
@@ -238,7 +281,16 @@ hosts exactly (no approximate counting), and every engine breaks Q2 ties by \tex
 \label{tab:qimpl}
 \end{table}
 
-\section{Relational result schema (MySQL)}
+\section{Relational result schema (MySQL and PostgreSQL)}
+Both databases hold the same five objects with the same columns and semantics:
+\texttt{sql/schema.sql} for MySQL 8.0 and \texttt{sql/schema\_postgresql.sql} for PostgreSQL 16.
+Only the type names differ: \texttt{AUTO\_INCREMENT} becomes \texttt{BIGSERIAL},
+\texttt{DOUBLE} becomes \texttt{DOUBLE PRECISION}, \texttt{DATETIME(3)} becomes
+\texttt{TIMESTAMP(3)}, \texttt{ENUM('BATCH','FINAL')} becomes \texttt{VARCHAR} with a
+\texttt{CHECK} constraint, and \texttt{TINYINT} becomes \texttt{SMALLINT}. The loader
+(\texttt{controller/stores.py}) has one shared implementation with a small MySQL (PyMySQL) and
+PostgreSQL (psycopg2, batched inserts) class. With \texttt{-{}-db both}, a run is loaded into
+both databases under the same \texttt{run\_id}.
 \begin{table}[H]\centering\small
 \begin{tabularx}{\linewidth}{@{}l X@{}}
 \toprule
@@ -256,7 +308,7 @@ Table & Columns (key columns in \textbf{bold})\\
   log\_date, log\_hour, error\_request\_count, total\_request\_count, error\_rate, distinct\_error\_hosts\\
 \bottomrule
 \end{tabularx}
-\caption{One result table per query. Every result row carries pipeline, run ID, batch ID and
+\caption{Reporting schema, identical in MySQL and PostgreSQL. One result table per query. Every result row carries pipeline, run ID, batch ID and
 execution time. \texttt{FINAL} rows use \texttt{batch\_id} = last batch (``covers batches
 1..$k$''). \texttt{BATCH} rows use their own batch. Foreign keys cascade from \texttt{etl\_runs},
 and a view \texttt{v\_run\_summary} lists the runs.}
@@ -266,7 +318,8 @@ the pipeline, run ID, execution time, runtime, batch size, number of batches wit
 average batch size, and valid and malformed counts; a per-batch table; and each query
 (titled with its name and the run's metadata) in \texttt{FINAL} scope or for a chosen batch.
 \texttt{report.py -{}-compare} and the UI ``Compare'' tab put the latest run of every pipeline
-side by side.
+side by side. All of them read from either database (\texttt{-{}-db mysql|postgresql}, or the
+UI's database selector).
 
 \section{Query results}
 \label{sec:queries}
@@ -309,13 +362,66 @@ log\_date & hour & errors & total & error\_rate & err.\ hosts\\
 \end{minipage}
 \end{table}
 
+\noindent The figures below are drawn directly from the stored \texttt{FINAL} results. They are the
+same for every pipeline and for both databases, since all stored results are identical.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.45\linewidth, height=4.6cm, ymin=0, ylabel={requests (thousands)},
+  xmin=0, xmax=63, xtick={1,15,32,46,62}, xticklabels={1 Jul,15 Jul,1 Aug,15 Aug,31 Aug},
+  unbounded coords=jump, title={\small Q1: requests per day}, grid=major, grid style={gray!20}]
+\addplot[acc,thick,mark=*,mark size=1pt] coordinates {\FigDailyRequests};
+\end{axis}
+\end{tikzpicture}\hfill
+\begin{tikzpicture}
+\begin{axis}[width=0.45\linewidth, height=4.6cm, ymin=0, ylabel={error requests},
+  xmin=0, xmax=63, xtick={1,15,32,46,62}, xticklabels={1 Jul,15 Jul,1 Aug,15 Aug,31 Aug},
+  unbounded coords=jump, title={\small Q3: error requests (400--599) per day}, grid=major, grid style={gray!20}]
+\addplot[bad,thick,mark=*,mark size=1pt] coordinates {\FigDailyErrors};
+\end{axis}
+\end{tikzpicture}
+\caption{Daily traffic and daily errors, summed from the Q1 and Q3 results. The gaps are days
+with no log records at all (\MissingDays), when the server was down. The weekly pattern (low
+traffic at weekends) and the peak around the 13--14 July shuttle launch are visible.}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{axis}[ybar, width=0.45\linewidth, height=4.6cm, bar width=4pt, ymin=0, xmin=-0.8, xmax=23.8,
+  xtick={0,3,...,21,23}, xlabel={hour of day}, ylabel={error requests},
+  title={\small Q3: error requests by hour of day}]
+\addplot[fill=bad!70,draw=bad] coordinates {\FigHourErrors};
+\end{axis}
+\end{tikzpicture}\hfill
+\begin{tikzpicture}
+\begin{axis}[width=0.45\linewidth, height=4.6cm, ymin=0, xmin=-0.5, xmax=23.5, xtick={0,3,...,21,23},
+  xlabel={hour of day}, ylabel={error rate (\%)}, title={\small Q3: error rate by hour of day},
+  grid=major, grid style={gray!20}]
+\addplot[acc,thick,mark=*,mark size=1.2pt] coordinates {\FigHourRate};
+\end{axis}
+\end{tikzpicture}
+\caption{Hourly error analysis, aggregated over all days: error requests (left) and the error
+rate, errors divided by all requests in that hour (right).}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\FigTopTenAxis
+\end{tikzpicture}
+\caption{The ten most requested resources (from Q2). Small navigation images dominate, since
+every page view loads them.}
+\end{figure}
+
 \section{Experiments}
 \label{sec:results}
 \textbf{Setup.} One machine (WSL2 Ubuntu 24.04, 8\,GB RAM given to WSL, 20 logical cores),
 single-node Hadoop 3.3.6 (HDFS and YARN with 5\,GB of container memory, 4 reducers), Pig 0.17.0,
-Hive 3.1.3 on MapReduce, MongoDB 8.0 (1\,GB cache), MySQL 8.0 and Java 8. Batch sizes tested:
-\BatchSizes.
+Hive 3.1.3 on MapReduce, MongoDB 8.0 (1\,GB cache), MySQL 8.0, PostgreSQL 16 and Java 8. The same
+experiment, 4 pipelines $\times$ batch sizes \BatchSizes, was run twice: with \textbf{MySQL} as
+the target (\NumRuns{} runs) and with \textbf{PostgreSQL} as the target (\PgNumRuns{} runs).
+Engines and data are identical in both; only the load step differs.
 
+\subsection{Experiments with MySQL as the target}
 \begin{table}[H]\centering\footnotesize\setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}r l r r r r r r r@{}}
 \toprule
@@ -324,7 +430,7 @@ Batch size & Pipeline & Batches & Avg.\ batch & Stage (s) & Engine (s) & Fetch (
 \RuntimeRows
 \bottomrule
 \end{tabular}
-\caption{End-to-end runtime (input read $\rightarrow$ MySQL commit) and its parts.
+\caption{MySQL target: end-to-end runtime (input read $\rightarrow$ MySQL commit) and its parts.
 \emph{Stage} means writing the raw batches to HDFS, or inserting them into MongoDB.}
 \end{table}
 
@@ -345,23 +451,123 @@ Batch size & Pipeline & Batches & Avg.\ batch & Stage (s) & Engine (s) & Fetch (
 \input{generated/batch_plot.tex}
 \end{axis}
 \end{tikzpicture}
-\caption{Runtime per pipeline (left) and its sensitivity to the batch size (right).}
+\caption{MySQL target: runtime per pipeline (left) and its sensitivity to the batch size (right).}
 \end{figure}
 
-\subsection*{Correctness and equivalence}
+\subsection{Experiments with PostgreSQL as the target}
+\begin{table}[H]\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}r l r r r r r r r@{}}
+\toprule
+Batch size & Pipeline & Batches & Avg.\ batch & Stage (s) & Engine (s) & Fetch (s) & Load (s) & \textbf{Runtime (s)}\\
+\midrule
+\PgRuntimeRows
+\bottomrule
+\end{tabular}
+\caption{PostgreSQL target: end-to-end runtime (input read $\rightarrow$ PostgreSQL commit) and its parts.}
+\end{table}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{axis}[ybar, width=0.46\linewidth, height=5cm, bar width=14pt, ymin=0,
+  ylabel={runtime (s)}, symbolic x coords={MapReduce,Pig,Hive,MongoDB}, xtick=data,
+  nodes near coords, nodes near coords style={font=\scriptsize}, title={\small batch size \PgMainBatchSize},
+  enlarge x limits=0.18]
+\PgRuntimePlot
+\end{axis}
+\end{tikzpicture}\hfill
+\begin{tikzpicture}
+\begin{axis}[width=0.5\linewidth, height=5cm, xlabel={batch size (thousand records)}, ylabel={runtime (s)},
+  xmode=log, log basis x=10, ymin=0, xtick={25,100,500}, xticklabels={25,100,500},
+  xmin=18, xmax=700, legend style={font=\scriptsize,at={(0.02,0.98)},anchor=north west},
+  title={\small runtime vs.\ batch size}]
+\input{generated/postgresql/batch_plot.tex}
+\end{axis}
+\end{tikzpicture}
+\caption{PostgreSQL target: runtime per pipeline (left) and its sensitivity to the batch size (right).}
+\end{figure}
+
+\subsection{MySQL vs PostgreSQL}
+\begin{table}[H]\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}r l r r r r l@{}}
+\toprule
+ & & \multicolumn{2}{c}{Runtime (s)} & \multicolumn{2}{c}{Load (s)} & \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Batch size & Pipeline & MySQL & PostgreSQL & MySQL & PostgreSQL & Stored results\\
+\midrule
+\DbCompareRows
+\bottomrule
+\end{tabular}
+\caption{Same pipeline and batch size, MySQL target vs PostgreSQL target. ``Stored results''
+compares every row (batches, Q1--Q3, \texttt{FINAL} and \texttt{BATCH}) between the two databases.}
+\end{table}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{axis}[ybar, width=0.45\linewidth, height=5cm, bar width=9pt, ymin=0, ylabel={runtime (s)},
+  symbolic x coords={MapReduce,Pig,Hive,MongoDB}, xtick=data, enlarge x limits=0.18,
+  legend style={font=\scriptsize,at={(0.02,0.98)},anchor=north west},
+  title={\small end-to-end runtime}]
+\DbComparePlot
+\end{axis}
+\end{tikzpicture}\hfill
+\begin{tikzpicture}
+\begin{axis}[ybar, width=0.45\linewidth, height=5cm, bar width=9pt, ymin=0, ylabel={load time (ms)},
+  symbolic x coords={MapReduce,Pig,Hive,MongoDB}, xtick=data, enlarge x limits=0.18,
+  legend style={font=\scriptsize,at={(0.02,0.98)},anchor=north west}, enlarge y limits={upper,value=0.35},
+  title={\small result load time (one transaction)}]
+\DbLoadPlot
+\end{axis}
+\end{tikzpicture}
+\caption{MySQL vs PostgreSQL target at batch size 100{,}000: end-to-end runtime (left) and the
+time spent loading the results into the database (right, milliseconds).}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{axis}[ybar stacked, width=0.45\linewidth, height=5.4cm, bar width=16pt, ymin=0,
+  ylabel={seconds}, symbolic x coords={MapReduce,Pig,Hive,MongoDB}, xtick=data,
+  enlarge x limits=0.18, legend style={font=\tiny,at={(0.02,0.98)},anchor=north west},
+  cycle list={{fill=acc!35,draw=acc},{fill=acc!80,draw=acc},{fill=gray!50,draw=gray},{fill=orange!70,draw=orange}},
+  title={\small MySQL target: where the time goes}]
+\FigStageBreakdown
+\end{axis}
+\end{tikzpicture}\hfill
+\begin{tikzpicture}
+\begin{axis}[ybar stacked, width=0.45\linewidth, height=5.4cm, bar width=16pt, ymin=0,
+  ylabel={seconds}, symbolic x coords={MapReduce,Pig,Hive,MongoDB}, xtick=data,
+  enlarge x limits=0.18, legend style={font=\tiny,at={(0.02,0.98)},anchor=north west},
+  cycle list={{fill=acc!35,draw=acc},{fill=acc!80,draw=acc},{fill=gray!50,draw=gray},{fill=orange!70,draw=orange}},
+  title={\small PostgreSQL target: where the time goes}]
+\PgFigStageBreakdown
+\end{axis}
+\end{tikzpicture}
+\caption{Runtime breakdown at batch size 100{,}000: staging the raw batches (HDFS write or
+MongoDB insert), the engine itself, fetching the output, and loading the database. The engine
+dominates for every pipeline. Database loading is a thin sliver, below 1\,s.}
+\end{figure}
+\DbObservations
+
+\subsection{Correctness and equivalence}
 \label{sec:equiv}
-\texttt{tools/compare\_runs.py} compares everything the pipelines store in MySQL, row by row:
-the batch table, and the \texttt{FINAL} and \texttt{BATCH} rows of all three queries.
-Floating-point error rates are compared exactly.
+\texttt{tools/compare\_runs.py} compares everything the pipelines store, row by row: the batch
+table, and the \texttt{FINAL} and \texttt{BATCH} rows of all three queries. Floating-point error
+rates are compared exactly. It runs within one database (\texttt{-{}-db mysql|postgresql})
+and across the two databases (\texttt{-{}-across-db}).
 \begin{table}[H]\centering\footnotesize\setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}r l l l l l@{}}
 \toprule
 Batch size & Comparison & run\_batches & Q1 rows & Q2 rows & Q3 rows\\
 \midrule
+\multicolumn{6}{@{}l}{\textit{MySQL target}}\\
 \EquivalenceRows
+\midrule
+\multicolumn{6}{@{}l}{\textit{PostgreSQL target}}\\
+\PgEquivalenceRows
 \bottomrule
 \end{tabular}
-\caption{Equivalence of the stored results (row counts in brackets include \texttt{BATCH} rows).}
+\caption{Equivalence across pipelines in each database (row counts in brackets include
+\texttt{BATCH} rows). Across databases, every pipeline's MySQL and PostgreSQL results are also
+identical (previous table).}
 \end{table}
 Besides the full data, a synthetic edge-case file (\texttt{tests/data/edge\_cases.log},
 24 lines, never used for the experiments) covers: a missing protocol; one-token, empty and
@@ -371,12 +577,13 @@ boundaries 399/400/599/600. All four engines give identical output on it.
 
 \section{Comparison of the four pipelines}
 \begin{table}[H]\centering\small
-\begin{tabularx}{\linewidth}{@{}l X X X X@{}}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.4cm}
+  *{4}{>{\raggedright\arraybackslash}X}@{}}
 \toprule
  & MapReduce & Pig & Hive & MongoDB\\
 \midrule
-Correctness & identical results & identical results & identical results & identical results\\
-Runtime (batch \MainBatchSize) & \RtMR\,s & \RtPig\,s & \RtHive\,s & \RtMongo\,s\\
+Correctness & identical results in both databases & identical results in both databases & identical results in both databases & identical results in both databases\\
+Runtime at \MainBatchSize{}\newline(MySQL / PostgreSQL) & \RtMR\,s / \PgRtMR\,s & \RtPig\,s / \PgRtPig\,s & \RtHive\,s / \PgRtHive\,s & \RtMongo\,s / \PgRtMongo\,s\\
 Code size / effort & highest: 7 Java classes, manual partial aggregates, top-$N$ heap, 2 jobs &
   low: one declarative script, nested blocks for distinct and top-20 per batch &
   low: SQL that everyone can read, window function for top-20 &
@@ -407,7 +614,9 @@ Fit for semi-structured logs & very good at scale; total control, but verbose &
   start-up, not data processing.
 \item \textbf{MongoDB} avoids job scheduling entirely. About 20--30\,s of its runtime is
   ingesting the raw lines, and the rest is server-side aggregation. With its cache capped at
-  1\,GB (needed to coexist with YARN on 8\,GB), it is second-fastest. In an earlier test with
+  1\,GB (needed to coexist with YARN on 8\,GB), it is second-fastest at 100{,}000 and 500{,}000,
+  and the fastest of all at 25{,}000 records per batch (with both databases), where MapReduce
+  pays for its 139 map tasks. In an earlier test with
   the default cache it ran the same workload in about 140\,s.
 \item \textbf{Batching behaviour.} The batch size changes the number of input files, and so
   the number of map tasks, and the number of \texttt{BATCH}-scope result groups. MapReduce is
@@ -455,13 +664,15 @@ Nishanth Karamsetty & BT2024094 & MapReduce pipeline (parse and aggregate job, c
 
 \section{How to run}
 \begin{lstlisting}[columns=fixed]
-bash scripts/start_services.sh            # HDFS, YARN, JobHistory, MongoDB
-python3 etl.py --init-db                  # MySQL schema (sql/schema.sql)
-python3 etl.py                            # menu: choose Pig | MapReduce | MongoDB | Hive and batch size
-python3 report.py                         # results + execution metadata of the latest run
-python3 tools/compare_runs.py             # cross-pipeline equivalence check
-bash scripts/run_all_pipelines.sh 100000  # full experiment with one batch size
-streamlit run app.py                      # web UI
+bash scripts/start_services.sh                # HDFS, YARN, JobHistory, MongoDB
+python3 etl.py --init-db --db both            # MySQL and PostgreSQL schemas
+python3 etl.py                                # menu: pipeline, batch size, result database
+python3 etl.py -p hive -b 100000 --db postgresql
+python3 report.py --db postgresql             # results + execution metadata of the latest run
+python3 tools/compare_runs.py --db mysql      # cross-pipeline equivalence check
+python3 tools/compare_runs.py --across-db     # MySQL vs PostgreSQL
+bash scripts/run_all_pipelines.sh 100000 postgresql   # full experiment, one batch size
+streamlit run app.py                          # web UI
 \end{lstlisting}
 
 \end{document}

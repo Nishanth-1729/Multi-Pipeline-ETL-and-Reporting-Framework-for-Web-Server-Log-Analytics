@@ -17,7 +17,7 @@ import pandas as pd
 import streamlit as st
 
 from controller.config import PIPELINE_LABELS, PIPELINES, load_config
-from controller.mysql_store import MySQLStore
+from controller.stores import DB_LABELS, BaseStore, open_store, reader_db
 from controller.reporting import (QUERY_NAMES, get_batches, get_query, get_run, latest_per_pipeline,
                                   list_runs)
 
@@ -26,8 +26,14 @@ st.set_page_config(page_title="NASA Log Multi-Pipeline ETL", layout="wide")
 cfg = load_config()
 
 
-def store() -> MySQLStore:
-    return MySQLStore(cfg.mysql).connect()
+read_db = st.sidebar.radio("Read results from", ["mysql", "postgresql"],
+                           index=["mysql", "postgresql"].index(reader_db(cfg, None)),
+                           format_func=DB_LABELS.get)
+st.sidebar.caption("Report and Compare tabs read this database.")
+
+
+def store() -> BaseStore:
+    return open_store(cfg, read_db)
 
 
 def df(rows: list[dict]) -> pd.DataFrame:
@@ -36,7 +42,7 @@ def df(rows: list[dict]) -> pd.DataFrame:
 
 st.title("NASA HTTP Log Analytics: Multi-Pipeline ETL")
 st.caption("Same dataset, same ETL rules, same queries. Choose the execution engine: "
-           "Pig | MapReduce | MongoDB | Hive. Results are loaded into MySQL.")
+           "Pig | MapReduce | MongoDB | Hive. Results are loaded into MySQL and/or PostgreSQL.")
 
 tab_run, tab_report, tab_compare = st.tabs(["Run pipeline", "Report", "Compare pipelines"])
 
@@ -47,10 +53,13 @@ with tab_run:
                         format_func=lambda p: f"{PIPELINE_LABELS[p]} ({p})", horizontal=True)
     batch_size = c2.number_input("Batch size (input log records per batch)", min_value=1000,
                                  value=cfg.default_batch_size, step=10000)
+    target_db = st.radio("Load results into", ["mysql", "postgresql", "both"],
+                         index=["mysql", "postgresql", "both"].index(cfg.db_target), horizontal=True,
+                         format_func=lambda d: {"both": "MySQL + PostgreSQL"}.get(d, DB_LABELS.get(d, d)))
     verbose = st.checkbox("Show the engine's own output (Hadoop / Pig / Hive logs)", value=False)
     if st.button(f"Run the {PIPELINE_LABELS[pipeline]} pipeline", type="primary"):
         cmd = [sys.executable, str(ROOT / "etl.py"), "--pipeline", pipeline,
-               "--batch-size", str(int(batch_size)), "--no-report"] + (["--verbose"] if verbose else [])
+               "--batch-size", str(int(batch_size)), "--db", target_db, "--no-report"] + (["--verbose"] if verbose else [])
         st.code(" ".join(cmd), language="bash")
         box = st.empty()
         lines: list[str] = []
@@ -63,7 +72,7 @@ with tab_run:
                 box.code("\n".join(lines[-40:]))
             rc = proc.wait()
         if rc == 0:
-            st.success("Run completed and results were written to MySQL. Open the Report tab.")
+            st.success("Run completed and results were written to the database. Open the Report tab.")
         else:
             st.error(f"Run failed (exit code {rc}). See the output above and logs/.")
 
@@ -79,7 +88,7 @@ with tab_report:
             run_id = st.selectbox("Run", list(labels), format_func=labels.get)
             run = get_run(s, run_id)
             details = json.loads(run["engine_details"] or "{}")
-            st.subheader("Execution metadata")
+            st.subheader(f"Execution metadata ({DB_LABELS[read_db]})")
             m = st.columns(6)
             m[0].metric("Pipeline", PIPELINE_LABELS.get(run["pipeline"], run["pipeline"]))
             m[1].metric("Runtime (s)", f"{run['runtime_seconds']:.2f}" if run["runtime_seconds"] else "-")
@@ -140,7 +149,7 @@ with tab_compare:
             st.bar_chart(latest.set_index("pipeline")["runtime_seconds"])
             if st.button("Check result equivalence across these runs"):
                 out = subprocess.run([sys.executable, str(ROOT / "tools" / "compare_runs.py"),
-                                      "--batch-size", str(int(bs))], cwd=ROOT, capture_output=True,
+                                      "--batch-size", str(int(bs)), "--db", read_db], cwd=ROOT, capture_output=True,
                                      text=True, env={**__import__("os").environ, "COLUMNS": "160"})
                 st.code(out.stdout + out.stderr)
     finally:

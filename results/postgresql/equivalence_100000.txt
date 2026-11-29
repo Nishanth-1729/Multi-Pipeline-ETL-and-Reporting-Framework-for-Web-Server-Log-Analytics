@@ -1,0 +1,9 @@
+                        PostgreSQL: equivalence check against hive (hive_20261129_005054)                        
+┏━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━┓
+┃ pipeline  ┃ run_id                    ┃ batches        ┃ q1              ┃ q2              ┃ q3               ┃
+┡━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━┩
+│ mapreduce │ mapreduce_20261129_004445 │ identical (35) │ identical (731) │ identical (720) │ identical (2772) │
+│ mongodb   │ mongodb_20261129_010025   │ identical (35) │ identical (731) │ identical (720) │ identical (2772) │
+│ pig       │ pig_20261129_004633       │ identical (35) │ identical (731) │ identical (720) │ identical (2772) │
+└───────────┴───────────────────────────┴────────────────┴─────────────────┴─────────────────┴──────────────────┘
+All pipelines produced identical results (PostgreSQL).
