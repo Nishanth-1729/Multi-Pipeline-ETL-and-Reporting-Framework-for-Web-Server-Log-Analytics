@@ -37,6 +37,7 @@ execution metadata.
 | `pipelines/hive/nasa_etl.hql` | Hive pipeline |
 | `pipelines/mongodb/mongo_pipeline.py` | MongoDB aggregation pipelines |
 | `sql/schema.sql` | Relational reporting schema (MySQL) |
+| `sql/README.md`, `sql/verify_results.sql` | How results are loaded (the load script is `controller/mysql_store.py`), plus inspection and consistency queries |
 | `docs/parsing_spec.md` | The shared parsing, batching and query rules all pipelines implement |
 | `tools/compare_runs.py` | Row-by-row equivalence check of the pipelines' stored results |
 | `scripts/` | start/stop services, run all pipelines (experiment) |

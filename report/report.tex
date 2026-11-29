@@ -27,6 +27,9 @@
 \lhead{\small DAS 839 -- NoSQL Systems}\rhead{\small Multi-Pipeline ETL for Web Server Log Analytics}
 \cfoot{\small\thepage}
 
+% Git repository link: set it here once the repository is published.
+\newcommand{\RepoLink}{\textit{[to be added]}}
+
 \input{generated/macros.tex}
 \input{generated/tables.tex}
 
@@ -35,10 +38,11 @@
 \begin{center}
 {\LARGE\bfseries Multi-Pipeline ETL and Reporting Framework\\[2pt] for Web Server Log Analytics}\\[6pt]
 {\large DAS 839 -- NoSQL Systems \quad End Semester Project -- Compact Report}\\[8pt]
-\begin{tabular}{l}
-\textbf{Group members:} \textit{[Name 1 (Roll No.)], [Name 2 (Roll No.)], [Name 3 (Roll No.)]}\\
-\textbf{Repository:} \textit{[Git repository link]}\\
-\end{tabular}
+\begin{tabular}{cccc}
+Dobariya Divy Rajeshbhai & Dilksh & Shivansh Shah & Nishanth Karamsetty\\
+BT2024225 & BT2024253 & BT2024243 & BT2024094\\
+\end{tabular}\\[4pt]
+\textbf{Repository:} \RepoLink
 \end{center}
 
 \section{Objective and summary}
@@ -198,6 +202,41 @@ bases. Request tokens are post-processed with identical null/empty rules. Error 
 $400\le s\le599$. The error rate is an unrounded IEEE double ($e/t$, which is deterministic in
 Java and in MongoDB), stored as \texttt{DOUBLE} and displayed with 4 decimals. Q2 ties are
 broken by \texttt{resource\_path} ascending.
+
+\section{Query implementation}
+All three queries are computed on the parsed, valid records only, twice per run: scope
+\texttt{FINAL} over all batches, and scope \texttt{BATCH} inside each batch. Table~\ref{tab:qimpl}
+shows how each engine expresses the same logic.
+\begin{table}[H]\centering\footnotesize\sloppy\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{1.55cm}
+  >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X
+  >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+\toprule
+Query & MapReduce & Pig & Hive & MongoDB\\
+\midrule
+\textbf{Q1} daily traffic &
+  Mapper key (\texttt{Q1}, scope, batch, date, status), value (1, bytes); combiner and reducer sum both. &
+  \texttt{GROUP parsed BY (log\_date, status\_code)}; \texttt{COUNT\_STAR}, \texttt{SUM(bytes)}. &
+  \texttt{GROUP BY log\_date, status\_code}; \texttt{COUNT(*)}, \texttt{SUM(bytes)}; the two scopes joined with \texttt{UNION ALL}. &
+  \texttt{\$group} on \{date, status\} with \texttt{\$sum: 1} and \texttt{\$sum: "\$bytes"}.\\
+\addlinespace
+\textbf{Q2} top 20 resources &
+  Job 1: key (\texttt{Q2}, scope, batch, path); values carry count, bytes and a host set (merged in the combiner); the reducer outputs $|$hosts$|$. Job 2: bounded heap of 20 per (scope, batch). &
+  \texttt{GROUP BY resource\_path} with nested \texttt{DISTINCT parsed.host}; \texttt{ORDER BY request\_count DESC, resource\_path ASC}; \texttt{LIMIT 20} (nested per batch). &
+  \texttt{COUNT(DISTINCT host)}; \texttt{ROW\_NUMBER() OVER (PARTITION BY scope, batch ORDER BY cnt DESC, path)} $\le 20$. &
+  \texttt{\$group} on (path, host), then on path with \texttt{hosts: \{\$sum: 1\}}; \texttt{\$topN} with \texttt{n: 20}, \texttt{sortBy \{cnt:-1, path:1\}}.\\
+\addlinespace
+\textbf{Q3} hourly errors &
+  Key (\texttt{Q3}, scope, batch, date, hour); value (1, is\_error, host if error); reducer: total, errors, $|$error hosts$|$, rate $=e/t$. &
+  Nested \texttt{FILTER parsed BY is\_err == 1}, \texttt{DISTINCT e.host}; \texttt{COUNT\_STAR} for errors and total; \texttt{(double)} division. &
+  \texttt{SUM(is\_err)}, \texttt{COUNT(*)}, \texttt{COUNT(DISTINCT CASE WHEN is\_err=1 THEN host END)}, \texttt{CAST(\ldots{} AS DOUBLE)} division. &
+  \texttt{\$group} on (date, hour, host), then on (date, hour): error hosts $=$ \texttt{\$sum} of \texttt{\$cond[err>0]}; \texttt{\$divide} for the rate.\\
+\bottomrule
+\end{tabularx}
+\caption{Implementation of the mandatory queries in each engine. Every engine counts distinct
+hosts exactly (no approximate counting), and every engine breaks Q2 ties by \texttt{resource\_path}.}
+\label{tab:qimpl}
+\end{table}
 
 \section{Relational result schema (MySQL)}
 \begin{table}[H]\centering\small
@@ -389,6 +428,30 @@ Fit for semi-structured logs & very good at scale; total control, but verbose &
   MongoDB is convenient for exploration and moderate data sizes on one node, but the data must
   first be ingested into the database, and memory has to be planned.
 \end{itemize}
+
+\section{Team and work division}
+Each member owned one execution engine. The shared parts were divided across the team.
+\begin{table}[H]\centering\small
+\begin{tabularx}{\linewidth}{@{}l l X@{}}
+\toprule
+Member & Roll No. & Responsibilities\\
+\midrule
+Dobariya Divy Rajeshbhai & BT2024225 & MongoDB pipeline (in-engine parsing aggregation, two-stage
+  distinct counts); controller (pipeline selection, batcher, timer, run bookkeeping); report
+  sections on architecture, parsing and MongoDB.\\
+Dilksh & BT2024253 & Hive pipeline (HDFS staging, HiveQL parsing and queries); Hadoop environment
+  for Hive, Pig and MapReduce; relational reporting schema and loader; report sections on
+  schema, Hive and reporting.\\
+Shivansh Shah & BT2024243 & Pig pipeline (\texttt{REGEX\_EXTRACT\_ALL} parsing, Q1--Q3 scripts);
+  parsing specification; edge-case test file; full-data verification; report sections on Pig and
+  correctness.\\
+Nishanth Karamsetty & BT2024094 & MapReduce pipeline (parse and aggregate job, combiner, top-20
+  job, malformed counters); reporting module (\texttt{report.py}) and cross-pipeline checker
+  (\texttt{compare\_runs.py}); batch-size experiments; report sections on MapReduce and the
+  runtime and difficulty comparison.\\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 \section{How to run}
 \begin{lstlisting}[columns=fixed]
